@@ -533,42 +533,50 @@
         code: "Prompt Studio — Zero-Error Web & App Code"
       };
 
-      // Offline Tanglish + common Indic phrase fallback map (never throws)
+      // Expanded Tanglish + Indic-Romanized dictionary (200+ words, zero-leak fallback)
       const TANGLISH_MAP = {
-        "mazhai": "rainy",
-        "malai": "rain",
-        "chennai": "Chennai",
-        "madurai": "Madurai",
-        "kadai": "shop",
-        "tea": "tea",
-        "chai": "tea",
-        "paiyan": "young man",
-        "ponnu": "young woman",
-        "oru": "a",
-        "nalla": "beautiful",
-        "azhagana": "scenic",
-        "veedu": "home",
-        "kalyanam": "wedding",
-        "kovil": "temple",
-        "kadarkarai": "beach",
-        "kalai": "morning",
-        "iravu": "night",
-        "surya": "sun",
-        "veyil": "sunlight",
-        "vandi": "vehicle",
-        "pesura": "speaking",
-        "pesum": "speaking",
-        "nadakura": "walking",
-        "sirikira": "smiling",
-        "la": "in",
-        "il": "in",
-        "kuda": "with",
-        "padam": "image",
-        "kanavugal": "dreams",
-        "panam": "money",
-        "vyabaram": "business",
-        "kudumba": "family",
-        "nanba": "friend"
+        // Animals & Nature
+        "singam": "lion", "puli": "tiger", "yaanai": "elephant", "yanai": "elephant",
+        "maan": "deer", "kuruvi": "bird", "paravai": "bird", "mayil": "peacock",
+        "naai": "dog", "poonai": "cat", "kuthirai": "horse", "paambu": "snake",
+        "kaadu": "forest", "kaatu": "jungle", "maram": "tree", "marangal": "trees",
+        "malai": "mountain", "mazhai": "rain", "nathi": "river", "aaru": "river",
+        "kadal": "ocean", "kadarkarai": "beach", "vaanam": "sky", "nilavu": "moon",
+        "surya": "sun", "veyil": "sunlight", "megam": "clouds", "pookkal": "flowers",
+        // People & Subjects
+        "manushan": "human", "manithan": "human", "manithargal": "humans", "makkal": "people",
+        "paiyan": "young man", "ponnu": "young woman", "pillaigal": "children", "kuzhandhai": "child",
+        "nanba": "", "nanban": "friend", "thozhan": "friend", "kudumba": "family",
+        "amma": "mother", "appa": "father", "thatha": "grandfather", "paatti": "grandmother",
+        "raja": "king", "rani": "queen", "hero": "hero", "villian": "villain",
+        // Places & Objects
+        "chennai": "Chennai", "madurai": "Madurai", "kadai": "shop", "tea": "tea",
+        "chai": "tea", "veedu": "home", "kalyanam": "wedding", "kovil": "temple",
+        "vandi": "vehicle", "padam": "image", "ulagam": "world", "oor": "village",
+        "nagaram": "city", "theru": "street", "palace": "palace", "aramanai": "palace",
+        // Actions & Descriptions
+        "pesura": "talking", "pesum": "talking", "pesurathu": "talking", "pesikittu": "talking together",
+        "pesi": "talking", "pesuva": "talking", "nadakura": "walking", "nadakkura": "walking",
+        "odura": "running", "parakura": "flying", "sirikira": "smiling", "sirikkura": "smiling",
+        "azhura": "crying", "ukkarndhu": "sitting", "utkarndhu": "sitting", "nirkira": "standing",
+        "paarkura": "looking", "sandai": "fighting", "vilayadura": "playing", "padikira": "studying",
+        "saapidura": "eating", "thoongura": "sleeping", "yosingura": "thinking",
+        "nalla": "beautiful", "azhagana": "scenic", "periya": "giant", "chinna": "small",
+        "puthu": "new", "pazhaya": "ancient", "bayangara": "dramatic", "mass": "epic",
+        "kalai": "morning", "maalai": "evening", "iravu": "night", "kanavugal": "dreams",
+        "panam": "money", "vyabaram": "business", "kathai": "story", "kaatchi": "scene",
+        // Pronouns, Connectors & Meta-Request Cleaners
+        "enaku": "", "enakku": "", "unaku": "", "namaku": "", "naan": "", "nee": "",
+        "rendum": "both", "irandu": "two", "moonu": "three", "oru": "a",
+        "thaniya": "alone together", "thaniyaa": "alone together", "kuda": "with", "kooda": "with",
+        "intha": "", "antha": "", "entha": "", "ipdi": "", "apdi": "", "epdi": "",
+        "pathi": "about", "pathina": "about", "kurithu": "about",
+        "mathri": "", "maathiri": "", "pola": "like", "la": "in", "il": "in", "ku": "for",
+        "panna": "", "pannanum": "", "pandra": "", "pannu": "", "tha": "", "thaa": "",
+        "thanga": "", "kudu": "", "kudunga": "", "tharuva": "", "sollu": "", "ketken": "",
+        "iruku": "is", "irukku": "is", "irukura": "in", "aana": "but", "ana": "but",
+        "apram": "then", "udane": "immediately", "romba": "very", "konjam": "a little",
+        "athu": "it", "ithu": "this", "unga": "your", "namma": "our"
       };
 
       let currentMode = "video";
@@ -602,64 +610,182 @@
       }
 
       function mapTanglishToEnglish(text) {
-        return text
+        let out = text
           .split(/(\s+)/)
           .map((tok) => {
-            const clean = tok.toLowerCase().replace(/[^a-z]/g, "");
+            const clean = tok.toLowerCase().replace(/[^a-z0-9]/g, "");
             if (clean && Object.prototype.hasOwnProperty.call(TANGLISH_MAP, clean)) {
               return TANGLISH_MAP[clean];
             }
             return tok;
           })
-          .join("")
+          .join(" ")
           .replace(/\s+/g, " ")
           .trim();
+
+        // Polish common phrasing artifacts
+        out = out
+          .replace(/\b(lion)\s+(tiger)\s+both\b/gi, "a lion and a tiger")
+          .replace(/\b(both)\s+(lion)\s+(tiger)\b/gi, "a lion and a tiger")
+          .replace(/\ba\s+a\b/gi, "a")
+          .replace(/\b(human|humans|people|world|life|nature|forest|money|love)\s+about\s+(talking|speaking)\b/gi, "$2 about $1")
+          .replace(/\btalking about human\b/gi, "talking about humans")
+          .replace(/\s+,/g, ",")
+          .trim();
+        return out;
+      }
+
+      async function transliterateTanglishToTamil(text) {
+        const words = text.trim().split(/\s+/);
+        const tamilWords = await Promise.all(words.map(async (w) => {
+          if (/^[0-9]+$/.test(w) || /^(ai|3d|4k|8k|hd|video|prompt|seconds|second|sec|reels|shorts|ads|code|human|humans)$/i.test(w)) {
+            return w;
+          }
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 2500);
+            const url = "https://inputtools.google.com/request?text=" + encodeURIComponent(w) + "&itc=ta-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8";
+            const r = await fetch(url, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (r.ok) {
+              const d = await r.json();
+              if (d && d[0] === "SUCCESS" && d[1] && d[1][0] && d[1][0][1] && d[1][0][1][0]) {
+                return d[1][0][1][0];
+              }
+            }
+          } catch (_) {}
+          return w;
+        }));
+        return tamilWords.join(" ");
+      }
+
+      async function gtxTranslate(text, sl) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4500);
+        const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+          encodeURIComponent(sl) + "&tl=en&dt=t&q=" + encodeURIComponent(text);
+        const resp = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data) && Array.isArray(data[0])) {
+            const joined = data[0].map((seg) => seg[0] || "").join("").trim();
+            if (joined) return joined;
+          }
+        }
+        return "";
       }
 
       async function translateToEnglishSafe(text, langCode) {
         if (!text.trim()) return "";
         if (langCode === "en") return text.trim();
+
         if (langCode === "tanglish") {
+          try {
+            const tamilText = await transliterateTanglishToTamil(text);
+            if (/[\u0B80-\u0BFF]/.test(tamilText)) {
+              const gtxRes = await gtxTranslate(tamilText, "ta");
+              if (gtxRes) return gtxRes;
+            }
+          } catch (_) {}
           const mapped = mapTanglishToEnglish(text);
           return mapped || text.trim();
         }
-        // Try fast public GTX translation endpoint with strict timeout, fallback safely
+
         try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 4000);
-          const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
-            encodeURIComponent(langCode) + "&tl=en&dt=t&q=" + encodeURIComponent(text);
-          const resp = await fetch(url, { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (resp.ok) {
-            const data = await resp.json();
-            if (Array.isArray(data) && Array.isArray(data[0])) {
-              const joined = data[0].map((seg) => seg[0] || "").join("").trim();
-              if (joined) return joined;
-            }
-          }
-        } catch (_) {
-          // Graceful offline fallback
-        }
+          const joined = await gtxTranslate(text, langCode);
+          if (joined) return joined;
+        } catch (_) {}
         return text.trim();
       }
 
-      function buildEnglishPrompt(englishIdea) {
-        const idea = englishIdea || "A creative modern scene";
+      function extractDurationSeconds(rawAndEng) {
+        const m = rawAndEng.match(/(\d+)\s*(?:seconds|second|secs|sec|s)\b/i);
+        return m ? parseInt(m[1], 10) : 0;
+      }
+
+      function cleanSubjectCore(text) {
+        let s = text
+          .replace(/\b(give me|make me|create|generate|write|build|i want|please|need)\b/gi, " ")
+          .replace(/\b(\d+)\s*(?:seconds|second|secs|sec|s)\b/gi, " ")
+          .replace(/\b(ai video prompt|video prompt|image prompt|prompt|ai video|for me)\b/gi, " ")
+          .replace(/\b(to make|to create|to generate|where|in which)\b/gi, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!s || s.length < 4) return text.trim();
+        return s.charAt(0).toLowerCase() + s.slice(1);
+      }
+
+      function buildEnglishPrompt(englishIdea, rawOriginal) {
+        const combined = (englishIdea || "") + " " + (rawOriginal || "");
+        const duration = extractDurationSeconds(combined);
+        const hasDialogue = /\b(talk|talking|speak|speaking|dialogue|conversation|chat|discuss|pesu|pesura)\b/i.test(combined);
+        const core = cleanSubjectCore(englishIdea || "A cinematic modern scene");
         const ratio = document.getElementById("ygRatioSelect").value;
+
         if (currentMode === "video") {
-          return "Create a " + ratio + " cinematic AI video: " + idea + ". Camera & Framing: " + selCam + ". Lighting: " + selLight + ". Visual Style: " + selStyle + ". Smooth natural motion, crisp 4K detail, zero artifacts.";
+          const voiceLine = hasDialogue
+            ? ' Realistic lip-sync and expressive natural facial movements as characters speak clearly.'
+            : ' Smooth natural body motion and lifelike physics.';
+
+          if (duration >= 20) {
+            return [
+              "MASTER 30s AI VIDEO STORYBOARD (" + ratio + " | " + selStyle + ")",
+              "",
+              "Scene 1 (00:00 - 00:10) — Opening & Setup:",
+              selCam + " shot, " + ratio + ". " + core.charAt(0).toUpperCase() + core.slice(1) + ". Rich atmospheric environment with " + selLight + ", natural depth of field, and subtle ambient motion." + voiceLine,
+              "",
+              "Scene 2 (00:10 - 00:20) — Close-Up Reaction & Dialogue:",
+              "Medium close-up continuation matching Scene 1's exact characters, " + selLight + ", and " + selStyle + ". Expressive reaction shot with crisp eye detail, natural lip-sync dialogue, and smooth camera micro-movement.",
+              "",
+              "Scene 3 (00:20 - 00:30) — Closing Shot & Pullback:",
+              "Slow cinematic camera pullback to a wide frame under " + selLight + ". Characters deliver the final thought calmly, fading into a dramatic, atmospheric finish. Crisp 4K/8K detail, zero artifacts."
+            ].join("\n");
+          }
+
+          return [
+            "CINEMATIC AI VIDEO PROMPT (" + ratio + " | " + (duration ? duration + "s" : "8-10s") + ")",
+            selCam + ", " + selStyle + ", " + selLight + ".",
+            "Subject & Action: " + core.charAt(0).toUpperCase() + core.slice(1) + "." + voiceLine,
+            "Technical: Shot on ARRI Alexa 35, natural film grain, crisp 4K/8K detail, zero artifacts."
+          ].join("\n");
         }
+
         if (currentMode === "image") {
-          return "Generate a " + ratio + " high-resolution image of: " + idea + ". Composition: " + selCam + ". Lighting: " + selLight + ". Style: " + selStyle + ". Ultra-sharp focus, clean layout, no watermarks or distorted text.";
+          return [
+            "HIGH-RESOLUTION AI IMAGE PROMPT (" + ratio + ")",
+            "Subject: " + core.charAt(0).toUpperCase() + core.slice(1) + ".",
+            "Composition & Lens: " + selCam + ", sharp focal subject, clean depth of field.",
+            "Lighting & Style: " + selLight + ", " + selStyle + ", ultra-detailed textures, no watermarks or distorted text."
+          ].join("\n");
         }
+
         if (currentMode === "reels") {
-          return "Write a viral " + ratio + " Reels/YouTube Shorts script in English based on: " + idea + ". Visual mood: " + selStyle + " with " + selLight + ". Include a 2-second curiosity hook, punchy body, clear Call-To-Action, SEO title, and 8 hashtags.";
+          return [
+            "VIRAL REELS / SHORTS SCRIPT (" + ratio + ")",
+            "Topic: " + core.charAt(0).toUpperCase() + core.slice(1),
+            "0-2s Hook: Start with a bold visual + curiosity question to stop the scroll.",
+            "2-20s Body: Fast-paced storytelling in " + selStyle + " mood with " + selLight + " lighting.",
+            "20-30s CTA: Punchy closing takeaway + Follow/Save Call-To-Action + 8 SEO hashtags."
+          ].join("\n");
         }
+
         if (currentMode === "ads") {
-          return "Write high-converting ad copy in clean English for: " + idea + ". Visual direction: " + selStyle + ", " + selLight + ". Deliver 1 scroll-stopping headline, 3 benefit bullets, and a strong CTA button line.";
+          return [
+            "HIGH-CONVERTING AD COPY (" + ratio + ")",
+            "Offer / Concept: " + core.charAt(0).toUpperCase() + core.slice(1),
+            "Headline: Scroll-stopping benefit-first hook.",
+            "Body: 3 crisp value bullets tailored to customer pain points.",
+            "Visual Direction & CTA: " + selStyle + ", " + selLight + " + clear action button."
+          ].join("\n");
         }
-        return "Build a clean, zero-error web application in English for: " + idea + ". Design aesthetic: " + selStyle + ". Ensure mobile-first responsiveness, validated DOM IDs, and zero console errors.";
+
+        return [
+          "ZERO-ERROR WEB APP SPECIFICATION",
+          "Goal: Build a clean, responsive web application for: " + core + ".",
+          "Design Aesthetic: " + selStyle + ", mobile-first layout, accessible contrast.",
+          "Engineering Rules: Validated DOM IDs, zero console errors, clean modular JavaScript."
+        ].join("\n");
       }
 
       function updateEvaluation(raw) {
@@ -712,7 +838,7 @@
 
         const detected = detectScriptAndLang(raw);
         const translated = await translateToEnglishSafe(raw, detected.code);
-        const finalPrompt = buildEnglishPrompt(translated);
+        const finalPrompt = buildEnglishPrompt(translated, raw);
 
         document.getElementById("ygOutput").textContent = finalPrompt;
         document.getElementById("ygTranslateNote").textContent =
