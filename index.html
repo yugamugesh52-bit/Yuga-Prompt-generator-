@@ -422,6 +422,22 @@
             <option value="16:9 widescreen">16:9 YouTube / Banner</option>
             <option value="1:1 square">1:1 Square Post</option>
           </select>
+          <button type="button" class="meta-chip" id="ygVoiceToggleBtn" style="cursor:pointer;border:1px solid var(--teal);color:var(--teal);font-weight:700;">+ Voice-Over / Dialogue</button>
+        </div>
+
+        <div id="ygVoicePanel" style="display:none;margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--teal);background:var(--bg);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <label style="font-size:0.8rem;font-weight:700;">Voice-Over / Dialogue Text (Auto-Detects Language)</label>
+            <span class="lang-badge" id="ygVoiceLangBadge" style="font-size:0.72rem;padding:2px 8px;">Voice: Auto</span>
+          </div>
+          <textarea id="ygVoiceInput" rows="2" placeholder="Type dialogue in Tamil, Tanglish, Hindi, or English (1 line per scene)..."></textarea>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <span style="font-size:0.75rem;color:var(--muted);font-weight:600;">Output Dialogue As:</span>
+            <select id="ygVoiceModeSelect" style="width:auto;padding:4px 10px;font-size:0.75rem;border-radius:999px;">
+              <option value="keep">Keep Original Language (e.g. Tamil / Hindi Lip-Sync)</option>
+              <option value="en">Translate Dialogue to English</option>
+            </select>
+          </div>
         </div>
 
         <div class="chip-group">
@@ -716,40 +732,85 @@
         return s.charAt(0).toLowerCase() + s.slice(1);
       }
 
-      function buildEnglishPrompt(englishIdea, rawOriginal) {
+      function buildEnglishPrompt(englishIdea, rawOriginal, voiceInfo) {
         const combined = (englishIdea || "") + " " + (rawOriginal || "");
         const duration = extractDurationSeconds(combined);
-        const hasDialogue = /\b(talk|talking|speak|speaking|dialogue|conversation|chat|discuss|pesu|pesura)\b/i.test(combined);
+        const hasDialogue = /\b(talk|talking|speak|speaking|dialogue|conversation|chat|discuss|pesu|pesura)\b/i.test(combined) || Boolean(voiceInfo && voiceInfo.text);
         const core = cleanSubjectCore(englishIdea || "A cinematic modern scene");
         const ratio = document.getElementById("ygRatioSelect").value;
 
-        if (currentMode === "video") {
-          const voiceLine = hasDialogue
-            ? ' Realistic lip-sync and expressive natural facial movements as characters speak clearly.'
-            : ' Smooth natural body motion and lifelike physics.';
+        const vText = voiceInfo && voiceInfo.text ? voiceInfo.text.trim() : "";
+        const vLang = voiceInfo && voiceInfo.langName ? voiceInfo.langName : "English";
+        const vLines = vText ? vText.split(/\n+|\s*\/\s*/).map((s) => s.trim()).filter(Boolean) : [];
 
+        function generateAutoDialogueLines(subjectText) {
+          const s = (subjectText || "").toLowerCase();
+          if (/\b(human|humans|people|world|nature|forest|lion|tiger|elephant|deer|animal|animals)\b/.test(s)) {
+            return [
+              "Have you noticed how humans stay busy all day, yet rarely stop to feel true peace?",
+              "They spend their whole lives chasing screens and noise, forgetting the simple beauty right in front of them.",
+              "Hopefully, one day they slow down and learn to live in harmony again."
+            ];
+          }
+          if (/\b(tea|chai|coffee|rain|rainy|shop|chennai|madurai|morning|night|street)\b/.test(s)) {
+            return [
+              "Nothing beats a quiet moment like this—everything slows down just enough to breathe.",
+              "True! It's always the smallest everyday moments that end up feeling the most priceless.",
+              "Let's enjoy this peace before the city rush begins again."
+            ];
+          }
+          if (/\b(business|money|success|work|startup|dream|dreams|future|ai)\b/.test(s)) {
+            return [
+              "Most people wait for the perfect moment, instead of starting with what they already have.",
+              "Exactly—consistent small steps every single day always beat waiting for luck.",
+              "Keep building, stay focused, and let the results speak for themselves."
+            ];
+          }
+          return [
+            "Look around—have you ever paused to think about what really matters here?",
+            "Sometimes a single honest conversation changes the way you see everything.",
+            "Remember this moment—it's where the real story begins."
+          ];
+        }
+
+        const autoLines = (!vLines.length && hasDialogue) ? generateAutoDialogueLines(core) : [];
+
+        function formatDialogueCue(idx) {
+          if (!vLines.length) {
+            if (!hasDialogue) return ' Smooth natural body motion and lifelike physics.';
+            const autoLine = autoLines[Math.min(idx, autoLines.length - 1)];
+            return ' Spoken Dialogue (realistic lip-sync): "' + autoLine + '"';
+          }
+          const line = vLines[Math.min(idx, vLines.length - 1)];
+          const langTag = vLang === "English" ? "" : " in " + vLang;
+          return ' Voice-Over / Spoken Dialogue' + langTag + ': "' + line + '" (natural lip-sync and expressive voice delivery).';
+        }
+
+        if (currentMode === "video") {
           if (duration >= 20) {
             return [
               "MASTER 30s AI VIDEO STORYBOARD (" + ratio + " | " + selStyle + ")",
               "",
               "Scene 1 (00:00 - 00:10) — Opening & Setup:",
-              selCam + " shot, " + ratio + ". " + core.charAt(0).toUpperCase() + core.slice(1) + ". Rich atmospheric environment with " + selLight + ", natural depth of field, and subtle ambient motion." + voiceLine,
+              selCam + " shot, " + ratio + ". " + core.charAt(0).toUpperCase() + core.slice(1) + ". Rich atmospheric environment with " + selLight + ", natural depth of field, and subtle ambient motion." + formatDialogueCue(0),
               "",
               "Scene 2 (00:10 - 00:20) — Close-Up Reaction & Dialogue:",
-              "Medium close-up continuation matching Scene 1's exact characters, " + selLight + ", and " + selStyle + ". Expressive reaction shot with crisp eye detail, natural lip-sync dialogue, and smooth camera micro-movement.",
+              "Medium close-up continuation matching Scene 1's exact characters, " + selLight + ", and " + selStyle + ". Expressive reaction shot with crisp eye detail and smooth camera micro-movement." + ((vLines.length > 1 || autoLines.length > 1) ? formatDialogueCue(1) : ""),
               "",
               "Scene 3 (00:20 - 00:30) — Closing Shot & Pullback:",
-              "Slow cinematic camera pullback to a wide frame under " + selLight + ". Characters deliver the final thought calmly, fading into a dramatic, atmospheric finish. Crisp 4K/8K detail, zero artifacts."
+              "Slow cinematic camera pullback to a wide frame under " + selLight + ". Characters deliver the final thought calmly, fading into a dramatic, atmospheric finish." + ((vLines.length > 2 || autoLines.length > 2) ? formatDialogueCue(2) : "") + " Crisp 4K/8K detail, zero artifacts."
             ].join("\n");
           }
 
           return [
             "CINEMATIC AI VIDEO PROMPT (" + ratio + " | " + (duration ? duration + "s" : "8-10s") + ")",
             selCam + ", " + selStyle + ", " + selLight + ".",
-            "Subject & Action: " + core.charAt(0).toUpperCase() + core.slice(1) + "." + voiceLine,
+            "Subject & Action: " + core.charAt(0).toUpperCase() + core.slice(1) + "." + formatDialogueCue(0),
             "Technical: Shot on ARRI Alexa 35, natural film grain, crisp 4K/8K detail, zero artifacts."
           ].join("\n");
         }
+
+        const voiceExtra = vText ? ("\nVoice-Over (" + vLang + "): \"" + vText + "\"") : "";
 
         if (currentMode === "image") {
           return [
@@ -763,7 +824,7 @@
         if (currentMode === "reels") {
           return [
             "VIRAL REELS / SHORTS SCRIPT (" + ratio + ")",
-            "Topic: " + core.charAt(0).toUpperCase() + core.slice(1),
+            "Topic: " + core.charAt(0).toUpperCase() + core.slice(1) + voiceExtra,
             "0-2s Hook: Start with a bold visual + curiosity question to stop the scroll.",
             "2-20s Body: Fast-paced storytelling in " + selStyle + " mood with " + selLight + " lighting.",
             "20-30s CTA: Punchy closing takeaway + Follow/Save Call-To-Action + 8 SEO hashtags."
@@ -773,7 +834,7 @@
         if (currentMode === "ads") {
           return [
             "HIGH-CONVERTING AD COPY (" + ratio + ")",
-            "Offer / Concept: " + core.charAt(0).toUpperCase() + core.slice(1),
+            "Offer / Concept: " + core.charAt(0).toUpperCase() + core.slice(1) + voiceExtra,
             "Headline: Scroll-stopping benefit-first hook.",
             "Body: 3 crisp value bullets tailored to customer pain points.",
             "Visual Direction & CTA: " + selStyle + ", " + selLight + " + clear action button."
@@ -838,7 +899,22 @@
 
         const detected = detectScriptAndLang(raw);
         const translated = await translateToEnglishSafe(raw, detected.code);
-        const finalPrompt = buildEnglishPrompt(translated, raw);
+
+        const voiceRaw = (document.getElementById("ygVoiceInput").value || "").trim();
+        let voiceInfo = null;
+        if (voiceRaw) {
+          const vDet = detectScriptAndLang(voiceRaw);
+          const vMode = document.getElementById("ygVoiceModeSelect").value;
+          if (vMode === "en") {
+            const vEng = await translateToEnglishSafe(voiceRaw, vDet.code);
+            voiceInfo = { text: vEng, langName: "English" };
+          } else {
+            const langLabel = vDet.label.replace("Detected: ", "");
+            voiceInfo = { text: voiceRaw, langName: langLabel === "Auto-Detect: Ready" ? "Original" : langLabel };
+          }
+        }
+
+        const finalPrompt = buildEnglishPrompt(translated, raw, voiceInfo);
 
         document.getElementById("ygOutput").textContent = finalPrompt;
         document.getElementById("ygTranslateNote").textContent =
@@ -930,6 +1006,18 @@
       });
 
       document.getElementById("ygForgeBtn").addEventListener("click", forgePrompt);
+
+      document.getElementById("ygVoiceToggleBtn").addEventListener("click", () => {
+        const panel = document.getElementById("ygVoicePanel");
+        const isOpen = panel.style.display !== "none";
+        panel.style.display = isOpen ? "none" : "block";
+        document.getElementById("ygVoiceToggleBtn").textContent = isOpen ? "+ Voice-Over / Dialogue" : "− Hide Voice-Over";
+      });
+
+      document.getElementById("ygVoiceInput").addEventListener("input", (e) => {
+        const vDet = detectScriptAndLang(e.target.value);
+        document.getElementById("ygVoiceLangBadge").textContent = vDet.label.replace("Detected:", "Voice:");
+      });
 
       document.getElementById("ygCopyBtn").addEventListener("click", () => {
         const txt = document.getElementById("ygOutput").textContent;
